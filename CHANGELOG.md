@@ -16,6 +16,8 @@ Add an entry under `[Unreleased]` in every pull request that changes what users 
 - `kaxa ui` serves a local page on 127.0.0.1 to list, create, restart, upgrade, change URL auth, and destroy sandboxes. The port is random unless `--port` is set, and the address is printed on stderr. `--no-open` skips the browser. `--provider` limits the page to one provider. Repositories to copy are chosen in a folder browser limited to your home directory. Each view has its own address, a create shows its steps as they run, and `kaxa ui` logs creates, actions, and provider errors on stderr. The create form sets CPU and memory (and Blaxel disk share) for the providers that allow it, with the same choices as the `kaxa create` wizard. A destroy logs each step on stderr: the confirmation, the lookup, the provider call, and a check that the sandbox is gone.
 
 - The `kaxa ui` create form for `vercel` offers vCPUs (1, 2, 4, 8, or a custom even number) and lists the manual snapshots of the project in the Image field, plus **Other** for a snapshot ID.
+- The `upstash` provider runs sandboxes as [Upstash Box](https://upstash.com) boxes through the REST API (`KAXA_UPSTASH_BOX_API_KEY`). It supports `create` (with `--template` and `--api`), `list`, `exec`, `snapshot` (restored to a new sandbox with `--to`), and `destroy`, which also deletes the Box's snapshots. See `docs/upstash-account.md`.
+- `kaxa console` works with Upstash Box through its interactive exec session (and `kaxa ssh`), and `kaxa ui` terminals open the same shell.
 
 ### Changed
 

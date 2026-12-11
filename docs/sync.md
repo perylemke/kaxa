@@ -1,6 +1,6 @@
 # kaxa sync
 
-Copy another Git repository into a sandbox that already exists. This works for Sprites, Modal, E2B, Docker, Daytona, Blaxel, and Vercel. On Vercel the repository lands in `/vercel/sandbox/workspace/<repo>`, owned by `vercel-sandbox`.
+Copy another Git repository into a sandbox that already exists. This works for Sprites, Modal, E2B, Docker, Daytona, Blaxel, and Vercel. On Vercel the repository lands in `/vercel/sandbox/workspace/<repo>`, owned by `vercel-sandbox`. Upstash has no repository sync, so `sync` is not available for it.
 
 ```bash
 kaxa sync <name> [--dir <path>[,<path>...]]

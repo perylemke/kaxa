@@ -117,6 +117,41 @@ func TestLoadVercelFromEnv(t *testing.T) {
 	}
 }
 
+func TestLoadUpstashFromEnv(t *testing.T) {
+	const fixtureKey = "upstash-fixture-key" // #nosec G101 -- test fixture, not a real credential
+	tests := []struct {
+		name string
+		env  string
+		want config.UpstashConfig
+	}{
+		{
+			name: "api key set",
+			env:  fixtureKey,
+			want: config.UpstashConfig{APIKey: fixtureKey},
+		},
+		{
+			name: "api key unset",
+			env:  "",
+			want: config.UpstashConfig{},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			reg := testRegistry(t)
+			t.Setenv("KAXA_DEFAULT_PROVIDER", "")
+			t.Setenv("KAXA_UPSTASH_BOX_API_KEY", tt.env)
+
+			cfg, err := config.Load(config.LoadOptions{}, reg)
+			if err != nil {
+				t.Fatalf("load: %v", err)
+			}
+			if cfg.Upstash != tt.want {
+				t.Fatalf("upstash config = %+v, want %+v", cfg.Upstash, tt.want)
+			}
+		})
+	}
+}
+
 func TestLoadRejectsBadBlaxelDiskPercent(t *testing.T) {
 	reg := testRegistry(t)
 	t.Setenv("KAXA_BLAXEL_DISK_PERCENT", "5")

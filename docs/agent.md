@@ -57,13 +57,13 @@ A client started from a terminal inherits your `PATH`, so `command` can be `kaxa
 
 `sync` copies a repository that contains `KAXA_MCP_ROOT` or sits below it. When the variable is empty, kaxa uses the working directory of the `kaxa mcp` process instead. It refuses the filesystem root and your home directory, because either would allow every repository you have. Pick a folder that holds the repositories you want to copy, such as `/Users/you/workspace`, and pass `dir` to name one of them. A client that cannot set `env` can still bound `sync` with `sh -c "cd /Users/you/workspace && exec kaxa mcp start"`.
 
-The tokens stay in the environment of that process. Put `KAXA_DEFAULT_PROVIDER` and the token of each provider you use in the client's `env` block: `KAXA_SPRITES_TOKEN` for Sprites, `KAXA_MODAL_TOKEN_ID` with `KAXA_MODAL_TOKEN_SECRET` for Modal, `KAXA_E2B_API_KEY` for E2B, `KAXA_DOCKER_ID` with `KAXA_DOCKER_PAT` for Docker, `KAXA_DAYTONA_API_KEY` for Daytona, and `KAXA_BLAXEL_API_KEY` with `KAXA_BLAXEL_WORKSPACE` for Blaxel. Do not commit a file that contains a token, and do not paste a token into a prompt. See [Sprites account and token](sprites-account.md), [Modal account and token](modal-account.md), [E2B account and API key](e2b-account.md), [Docker Sandboxes](docker-account.md), [Daytona](daytona-account.md), and [Blaxel](blaxel-account.md). `--provider` on the command also sets the default.
+The tokens stay in the environment of that process. Put `KAXA_DEFAULT_PROVIDER` and the token of each provider you use in the client's `env` block: `KAXA_SPRITES_TOKEN` for Sprites, `KAXA_MODAL_TOKEN_ID` with `KAXA_MODAL_TOKEN_SECRET` for Modal, `KAXA_E2B_API_KEY` for E2B, `KAXA_DOCKER_ID` with `KAXA_DOCKER_PAT` for Docker, `KAXA_DAYTONA_API_KEY` for Daytona, `KAXA_BLAXEL_API_KEY` with `KAXA_BLAXEL_WORKSPACE` for Blaxel, and `KAXA_UPSTASH_BOX_API_KEY` for Upstash. Do not commit a file that contains a token, and do not paste a token into a prompt. See [Sprites account and token](sprites-account.md), [Modal account and token](modal-account.md), [E2B account and API key](e2b-account.md), [Docker Sandboxes](docker-account.md), [Daytona](daytona-account.md), [Blaxel](blaxel-account.md), and [Upstash](upstash-account.md). `--provider` on the command also sets the default.
 
 A bare `KEY` in `api_env` copies a variable from the `kaxa mcp` environment, so an agent could ask for any secret that environment holds. kaxa refuses it unless the name is in `KAXA_MCP_API_ENV`, a comma-separated list that you set in the same `env` block, for example `"KAXA_MCP_API_ENV": "DATABASE_URL,REDIS_URL"`. Without it, the agent can only pass `KEY=VALUE`.
 
 `create_sandbox` `env` is a list of names, never `KEY=VALUE`. kaxa copies each name from the server environment only when it is listed in `KAXA_MCP_ENV`, a comma-separated list in that same `env` block, for example `"KAXA_MCP_ENV": "LOG_LEVEL,SHARED"`. An empty list refuses every name. `env_file` is a dotenv path inside `KAXA_MCP_ROOT` (or the server working directory). Pass the path. Do not open the file, paste a secret, or print the environment with `exec`. Names in `env` replace the same key from the file. The result lists `env_keys` and never the values.
 
-After the server is connected, ask the agent to call `list_providers`. Sprites, Modal, E2B, Docker, Daytona, and Blaxel are available. Each provider reports the features it supports as `capabilities`; any feature not listed below is false.
+After the server is connected, ask the agent to call `list_providers`. Sprites, Modal, E2B, Docker, Daytona, Blaxel, and Upstash are available. Each provider reports the features it supports as `capabilities`; any feature not listed below is false.
 
 | Provider | Supports | `capabilities` true |
 | --- | --- | --- |
@@ -72,6 +72,7 @@ After the server is connected, ask the agent to call `list_providers`. Sprites, 
 | Docker | create (with `sync`, `template`, and `api`), list, inspect, exec, restart, snapshots, destroy | `sync`, `setup`, `api`, `workspace_layout`, `restart`, `template`, `snapshot` |
 | Daytona | create (with `sync`, `template`, `api`, and `block_all_network_access`), list, inspect, exec, restart, snapshots, destroy | `sync`, `setup`, `api`, `workspace_layout`, `restart`, `template`, `network_block`, `snapshot` |
 | Blaxel | create (with `sync`, `template`, `api`, and `disk_percent`), list, inspect, exec, console, sync, snapshots, unarchive, destroy | `sync`, `setup`, `api`, `workspace_layout`, `template`, `memory`, `snapshot`, `disk_percent`, `unarchive`, `public_preview` |
+| Upstash | create (with `template` and `api`), list, inspect, exec, snapshots, destroy | `api`, `template`, `public_preview`, `snapshot`, `workspace_layout` |
 
 What to expect from `exec` and the other tools on each provider:
 
@@ -239,13 +240,13 @@ Call this first. A provider is `available: false` when it cannot serve requests 
 | `setup` | Dependency install after a sync |
 | `api` | `create_sandbox` with `api`, and `publish_api` |
 | `public_url` | `create_sandbox` with `public` on Sprites, and `set_url_auth` |
-| `public_preview` | `create_sandbox` with `public` on Blaxel. The preview is private when `public` is omitted |
+| `public_preview` | `create_sandbox` with `public` on Blaxel and Upstash. The preview is private when `public` is omitted |
 | `restart` | `restart` |
 | `unarchive` | `unarchive` |
 | `disk_percent` | `create_sandbox` with `disk_percent` (Blaxel) |
 | `upgrade` | `upgrade` |
 | `running` | `create_sandbox` with `running` |
-| `template` | `create_sandbox` with `template` (E2B) |
+| `template` | `create_sandbox` with `template` (E2B, Docker, Daytona, Blaxel, and Upstash) |
 | `network_block` | `create_sandbox` with `block_all_network_access` (Daytona) |
 | `workspace_layout` | `work_dir` in the result, and the default directory of `publish_api` |
 | `snapshot` | `create_snapshot`, `list_snapshots`, `restore_snapshot`, and `delete_snapshot` |
@@ -268,7 +269,7 @@ A request that needs a missing capability fails before anything is created, with
 | `api_env` | Service environment as a list. Each item is `KEY=VALUE`, or `KEY` to copy the value from the server environment, but only for names the user listed in `KAXA_MCP_API_ENV`. No commas in values. `HOME`, `USER`, `PATH`, and names that start with `KAXA_`, `MODAL_TOKEN_`, `FLY_`, or `SPRITES_` are reserved. Requires `api` |
 | `env` | Names of server environment variables to copy into the sandbox. Each item is a name, never `KEY=VALUE`. The name must be listed in `KAXA_MCP_ENV`. These names replace the same key from `env_file` |
 | `env_file` | Path of a dotenv file inside the server root. A relative path is inside that root. Pass the path; do not open the file or paste its contents |
-| `public` | On Sprites, make the URL reachable without a provider account. On Blaxel, make the preview public. Refused with `running` unless `api` is set, because the tmux terminal has no login |
+| `public` | On Sprites, make the URL reachable without a provider account. On Blaxel and Upstash, make the preview public. Refused with `running` unless `api` is set, because the tmux terminal has no login |
 | `disk_percent` | Share of Blaxel memory for the filesystem, from 10 to 95. Omit for `KAXA_BLAXEL_DISK_PERCENT` or the API default of 50 |
 | `block_all_network_access` | Block all outbound network access. Daytona only. Toolchain downloads fail while it is on |
 
@@ -315,9 +316,9 @@ Each of `stdout` and `stderr` keeps the last 256 KiB. When more was produced, th
 | `snapshot_restore` | Provider | `target` | Effect |
 | --- | --- | --- | --- |
 | `in_place` | Sprites, Blaxel | Rejected | Overwrites the sandbox and discards what changed after the snapshot |
-| `new_sandbox` | Modal, Docker, Daytona | Required, and different from `name` | Creates `target` from the snapshot and keeps the source |
+| `new_sandbox` | Modal, Docker, Daytona, Upstash | Required, and different from `name` | Creates `target` from the snapshot and keeps the source |
 
-The result has `sandbox` (the one that holds the restored state), `snapshot`, `provider`, and `status`. `restore_snapshot` and `delete_snapshot` are marked destructive so a client can ask first; call them only when the user asks. A snapshot holds everything in the sandbox, including secrets written there. Modal snapshots are kept for 30 days and are listed only on the machine that took them. Docker snapshots are kept until deleted and are listed from any machine. Blaxel comments are stored on this machine, and a list without a name shows only those snapshots. Standby on Blaxel is not a snapshot restore. See [snapshot](snapshot.md).
+The result has `sandbox` (the one that holds the restored state), `snapshot`, `provider`, and `status`. `restore_snapshot` and `delete_snapshot` are marked destructive so a client can ask first; call them only when the user asks. A snapshot holds everything in the sandbox, including secrets written there. Modal snapshots are kept for 30 days and are listed only on the machine that took them. Docker snapshots are kept until deleted and are listed from any machine. Upstash snapshots are listed per Box: without `name`, `list_snapshots` asks each Upstash Box, and a Box deleted outside kaxa cannot be listed. Blaxel comments are stored on this machine, and a list without a name shows only those snapshots. Standby on Blaxel is not a snapshot restore. See [snapshot](snapshot.md).
 
 ## Limits
 
@@ -325,7 +326,7 @@ The result has `sandbox` (the one that holds the restored state), `snapshot`, `p
 - `sync_repository` adds a repository but never refreshes one. To send new local changes, create a new sandbox or move the code with `git` inside `exec`.
 - `sync` and `sync_repository` copy only a repository that contains `KAXA_MCP_ROOT` or sits below it. When the variable is empty, the server working directory is that bound. This keeps a prompt from sending an unrelated repository to a remote provider. Pass a `dir` inside the bound. A symlink that leaves it is rejected. The server refuses the filesystem root and your home directory, because that would allow every repository under them. `kaxa mcp init --root` writes the variable; a set `KAXA_MCP_ROOT` that is your home directory or `/` stops the server before it listens.
 - Network policy and connectors are not exposed. Use the provider's own tools for them. Memory snapshots are not supported.
-- `destroy` is permanent, and its tool is marked destructive so a client can ask first. On Modal, Docker, Daytona, and Blaxel it does not delete snapshots, which outlive the sandbox; on Sprites the checkpoints are destroyed with the sprite.
+- `destroy` is permanent, and its tool is marked destructive so a client can ask first. On Modal, Docker, Daytona, and Blaxel it does not delete snapshots, which outlive the sandbox; on Sprites the checkpoints are destroyed with the sprite. On Upstash, destroy also deletes the Box's snapshots.
 - A private Blaxel preview token is returned once in `preview_token`. It is not in `inspect` or `list_sandboxes`. Do not store it.
 
 ## Errors
@@ -335,3 +336,7 @@ A failed tool call returns an error result with the message and, when there is o
 ### Vercel
 
 Set `KAXA_VERCEL_TOKEN` and `KAXA_VERCEL_PROJECT` (and optionally `KAXA_VERCEL_TEAM` and `KAXA_VERCEL_TEMPLATE`) in the environment of `kaxa mcp`. Vercel supports create (with `sync`, `template`, `api`, and `cpu`), list, inspect, exec, sync, restart, snapshots (restored `in_place`), and destroy. `upgrade` and URL auth are not available, and `list_providers` reports them as false. The interactive console is a CLI and `kaxa ui` feature; MCP uses `exec`. See [Vercel](vercel-account.md).
+
+### Upstash
+
+Set `KAXA_UPSTASH_BOX_API_KEY` in the environment of `kaxa mcp`. Upstash supports create (with `template` and `api`), list, inspect, exec, snapshots (restored `new_sandbox`), and destroy. `sync`, `restart`, `upgrade`, and URL auth are not available, and `list_providers` reports them as false. The interactive console is a CLI and `kaxa ui` feature; MCP uses `exec`. See [Upstash](upstash-account.md).
