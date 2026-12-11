@@ -28,6 +28,7 @@ Add an entry under `[Unreleased]` in every pull request that changes what users 
 - `kaxa list` shows the error of a console that does not open, such as on a stopped sandbox, in red on the sandbox detail screen instead of printing it behind the table.
 - `kaxa console` on Sprites sets `TERM`, so `clear`, `vim`, and other programs that need a terminal type work.
 - `kaxa destroy` on Blaxel no longer fails with "still exists after delete" when Blaxel accepts the delete but is slow to finish it. The sandbox shows as `DELETING` until Blaxel removes it.
+- Builds require Go 1.27.5 and golang.org/x/net v0.64.0, which fix GO-2026-7037, GO-2026-7038, GO-2026-7039, GO-2026-7049, GO-2026-7051, and GO-2026-7052.
 
 ## [0.2.1] - 2026-11-14
 
