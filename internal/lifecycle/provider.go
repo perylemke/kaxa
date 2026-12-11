@@ -17,6 +17,7 @@ const (
 	daytonaProvider = "daytona"
 	blaxelProvider  = "blaxel"
 	vercelProvider  = "vercel"
+	upstashProvider = "upstash"
 )
 
 // vercelAccount is a provider configured with a Vercel token, project, and team.
@@ -76,25 +77,17 @@ func configureProvider(p sandbox.Provider, name string, cfg config.Config) error
 	case modalProvider:
 		return configureModal(p, cfg.Modal)
 	case e2bProvider:
-		if err := configureE2B(p, cfg.E2B); err != nil {
-			return err
-		}
+		return configureE2B(p, cfg.E2B)
 	case dockerProvider:
-		if err := configureDocker(p, cfg.Docker); err != nil {
-			return err
-		}
+		return configureDocker(p, cfg.Docker)
 	case daytonaProvider:
-		if err := configureDaytona(p, cfg.Daytona); err != nil {
-			return err
-		}
+		return configureDaytona(p, cfg.Daytona)
 	case blaxelProvider:
-		if err := configureBlaxel(p, cfg.Blaxel); err != nil {
-			return err
-		}
+		return configureBlaxel(p, cfg.Blaxel)
 	case vercelProvider:
-		if err := configureVercel(p, cfg.Vercel); err != nil {
-			return err
-		}
+		return configureVercel(p, cfg.Vercel)
+	case upstashProvider:
+		return configureUpstash(p, cfg.Upstash)
 	}
 
 	return nil
@@ -179,6 +172,14 @@ func configureDocker(p sandbox.Provider, cfg config.DockerConfig) error {
 		return d.SetDefaultTemplate(cfg.Template)
 	}
 	return nil
+}
+
+func configureUpstash(p sandbox.Provider, cfg config.UpstashConfig) error {
+	c, ok := p.(tokenConfigurer)
+	if !ok {
+		return fmt.Errorf("upstash provider %T does not support Configure", p)
+	}
+	return c.Configure(cfg.APIKey)
 }
 
 func configureE2B(p sandbox.Provider, cfg config.E2BConfig) error {

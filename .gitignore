@@ -41,3 +41,6 @@ internal/web/node_modules/
 # Editor/IDE
 # .idea/
 # .vscode/
+
+# Claude plans
+.claude/plans/

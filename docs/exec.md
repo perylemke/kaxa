@@ -1,6 +1,6 @@
 # kaxa exec
 
-Run a command in a sandbox. This works for Sprites, Modal, E2B, Docker, Daytona, Blaxel, and Vercel.
+Run a command in a sandbox. This works for Sprites, Modal, E2B, Docker, Daytona, Blaxel, Vercel, and Upstash.
 
 ```bash
 kaxa exec <name> <command> [args...]
@@ -74,3 +74,13 @@ Pick the provider with `--provider vercel`. A stopped sandbox resumes for the co
 ```bash
 kaxa --provider vercel exec my-box -- ls -la
 ```
+
+## Upstash
+
+Pick the provider with `--provider upstash` or `KAXA_DEFAULT_PROVIDER=upstash`. A paused Box wakes for the command.
+
+```bash
+kaxa --provider upstash exec my-box -- ls -la < /dev/null
+```
+
+Each argument is one argv item, so a space, a quote, or `$(...)` stays one argument. Use `sh -c` for pipes. `exec` does not read stdin: piped input is rejected before any request is sent, so add `< /dev/null` when the command needs no input. For an interactive shell, use [kaxa console](console.md#upstash).

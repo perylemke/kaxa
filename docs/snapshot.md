@@ -41,6 +41,7 @@ A snapshot ID is one segment of letters, digits, dots, underscores, and hyphens.
 | Modal | New sandbox: kaxa creates the sandbox named by `--to` and keeps the source | Required | A filesystem image, such as `im-...` |
 | Docker | New sandbox: kaxa creates the sandbox named by `--to` and keeps the source | Required | A disk snapshot, such as `0abc...` |
 | Daytona | New sandbox: kaxa creates the sandbox named by `--to` and keeps the source | Required | A disk image, such as `kaxa-my-box-20261101T183005Z` |
+| Upstash | New sandbox: kaxa creates the sandbox named by `--to` and keeps the source | Required | A Box snapshot, listed with `kaxa snapshot list <name>` |
 
 `kaxa mcp` reports this as `snapshot_restore` (`in_place` or `new_sandbox`) in `list_providers`, so a new provider only has to declare its mode.
 
@@ -55,7 +56,7 @@ kaxa snapshot restore my-sprite v7 --provider sprites
 kaxa snapshot delete my-sprite v7 --provider sprites
 ```
 
-A Sprites checkpoint does not include `/tmp`, which is in memory. Keep what you want to save under `/home/sprite`, `/opt`, or `/var`. Modal, Docker, Daytona, and Blaxel snapshots hold the filesystem of the sandbox. E2B has no snapshots in kaxa yet: `snapshot` prints that they are not available and names the providers that have them.
+A Sprites checkpoint does not include `/tmp`, which is in memory. Keep what you want to save under `/home/sprite`, `/opt`, or `/var`. Modal, Docker, Daytona, Blaxel, and Upstash snapshots hold the filesystem of the sandbox. E2B has no snapshots in kaxa yet: `snapshot` prints that they are not available and names the providers that have them.
 
 Standby on Blaxel is not a snapshot. A deployed sandbox resumes on the next call with its files and processes. A snapshot restore discards what changed after the snapshot. Archive is a third state: use [unarchive](unarchive.md), not `snapshot restore`.
 
@@ -130,13 +131,26 @@ Daytona does not restore in place. `restore` forks a new sandbox from the snapsh
 - Daytona refuses to delete an image that a sandbox still uses; `snapshot delete` then says so, and you destroy that sandbox first.
 - Images count against your Daytona storage until you run `snapshot delete`.
 
+### Upstash
+
+Upstash does not restore in place. `restore` creates a new Box from the snapshot, so `--to` is required and must differ from the source. The source Box keeps running.
+
+```bash
+kaxa snapshot create my-box --comment "before the migration" --provider upstash
+kaxa snapshot list my-box --provider upstash
+kaxa snapshot restore my-box <snapshot-id> --to my-box-copy --provider upstash
+kaxa snapshot delete my-box <snapshot-id> --provider upstash
+```
+
+Upstash has no account-wide snapshot list, so kaxa lists snapshots per Box. `snapshot list` without a name asks each Upstash Box for its snapshots; with a name it asks only that Box. A Box deleted outside kaxa cannot be listed, so its snapshots are not shown. A snapshot holds everything in the Box, including secrets written there. `destroy` deletes every snapshot of the Box with it; see [destroy](destroy.md#snapshots).
+
 ## destroy keeps snapshots
 
-`kaxa destroy` does not delete snapshots. On Modal, Docker, and Daytona a snapshot is the way to recover a sandbox that has finished, so it stays until you run `snapshot delete`, or on Modal until Modal expires it. Sprites checkpoints belong to the sprite and go with it when you destroy it.
+`kaxa destroy` does not delete snapshots, except on Upstash, which deletes the Box's snapshots with it. On Modal, Docker, and Daytona a snapshot is the way to recover a sandbox that has finished, so it stays until you run `snapshot delete`, or on Modal until Modal expires it. Sprites checkpoints belong to the sprite and go with it when you destroy it.
 
 ## Security
 
-A snapshot copies the whole filesystem. Secrets written inside the sandbox, such as tokens in a file or in shell history, are stored in the snapshot and come back on restore. Do not put secrets in the comment. kaxa never prints Sprites, Modal, Docker, or Daytona tokens in messages or errors.
+A snapshot copies the whole filesystem. Secrets written inside the sandbox, such as tokens in a file or in shell history, are stored in the snapshot and come back on restore. Do not put secrets in the comment. kaxa never prints Sprites, Modal, Docker, Daytona, or Upstash tokens in messages or errors.
 
 ## Agents
 
