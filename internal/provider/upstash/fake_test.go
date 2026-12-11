@@ -2,6 +2,7 @@ package upstash
 
 import (
 	"encoding/json"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -20,6 +21,9 @@ const (
 	wireError  = "error"
 	wireExit   = "exit_code"
 	wireOutput = "output"
+
+	// fakePreviewToken is the bearer token the fake generates for a private preview.
+	fakePreviewToken = "srv-token-0123456789abcdef"
 )
 
 // fakeBox is one Box the fake holds.
@@ -319,13 +323,25 @@ func (f *fakeUpstash) createPreview(w http.ResponseWriter, r *http.Request) {
 	const pattern = "POST /v2/box/{id}/preview"
 	in := f.bodies[pattern][len(f.bodies[pattern])-1]
 	port, _ := in["port"].(float64)
-	token, _ := in["bearer_token"].(string)
+	// The real API takes booleans and rejects anything else.
+	bearer := false
+	if v, has := in["bearer_token"]; has {
+		var isBool bool
+		if bearer, isBool = v.(bool); !isBool {
+			f.fail(w, http.StatusBadRequest, "Invalid request body")
+			return
+		}
+	}
 	p := map[string]any{
 		"id": "pv-" + strconv.Itoa(len(f.previews[boxID])+1), "port": port,
-		"url": "https://p" + strconv.Itoa(int(port)) + "-" + boxID + ".example.test", "bearer_token": token,
+		"url": "https://p" + strconv.Itoa(int(port)) + "-" + boxID + ".example.test", "bearer_token": bearer,
 	}
 	f.previews[boxID] = append(f.previews[boxID], p)
-	f.reply(w, p)
+	out := maps.Clone(p)
+	if bearer {
+		out["token"] = fakePreviewToken
+	}
+	f.reply(w, out)
 }
 
 func (f *fakeUpstash) listPreviews(w http.ResponseWriter, r *http.Request) {

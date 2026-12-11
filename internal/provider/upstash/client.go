@@ -74,8 +74,9 @@ type apiClient interface {
 	DeleteSnapshot(ctx context.Context, boxID, snapID string) error
 	// CreateFromSnapshot starts a new Box from a snapshot.
 	CreateFromSnapshot(ctx context.Context, snapID string, p CreateParams) (Box, error)
-	// CreatePreview opens a preview URL for a port; a non-empty bearer makes it private.
-	CreatePreview(ctx context.Context, id string, port int, bearer string) (Preview, error)
+	// CreatePreview opens a preview URL for a port. A private preview asks the
+	// server for a bearer token, which comes back in Preview.Token.
+	CreatePreview(ctx context.Context, id string, port int, private bool) (Preview, error)
 	ListPreviews(ctx context.Context, id string) ([]Preview, error)
 	// OpenSession dials the exec-session WebSocket of a Box.
 	OpenSession(ctx context.Context, boxID string) (*websocket.Conn, error)
@@ -298,6 +299,9 @@ type Preview struct {
 	URL  string
 	// Private is true when the preview asks for a bearer token.
 	Private bool
+	// Token is the bearer token the server generated; empty for a public preview
+	// and in listings.
+	Token string
 }
 
 type wirePreview struct {
@@ -305,6 +309,7 @@ type wirePreview struct {
 	Port        int    `json:"port"`
 	URL         string `json:"url"`
 	BearerToken any    `json:"bearer_token"`
+	Token       string `json:"token"`
 }
 
 // set reports whether an optional credential field carries a value. The API
@@ -327,17 +332,18 @@ func (w wirePreview) preview() Preview {
 
 func previewPath(id string) string { return "/v2/box/" + url.PathEscape(id) + "/preview" }
 
-func (c *restClient) CreatePreview(ctx context.Context, id string, port int, bearer string) (Preview, error) {
+func (c *restClient) CreatePreview(ctx context.Context, id string, port int, private bool) (Preview, error) {
 	body := struct {
-		Port        int    `json:"port"`
-		BearerToken string `json:"bearer_token,omitempty"`
-	}{Port: port, BearerToken: bearer}
+		Port        int  `json:"port"`
+		BearerToken bool `json:"bearer_token,omitempty"`
+	}{Port: port, BearerToken: private}
 	var out wirePreview
 	if err := c.do(ctx, http.MethodPost, previewPath(id), nil, body, &out); err != nil {
 		return Preview{}, err
 	}
 	p := out.preview()
-	p.Private = bearer != ""
+	p.Private = private
+	p.Token = out.Token
 	if p.Port == 0 {
 		p.Port = port
 	}

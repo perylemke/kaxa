@@ -5,6 +5,7 @@ package upstash
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"io"
 	"net/http"
@@ -70,7 +71,16 @@ func liveInspectCreated(ctx context.Context, t *testing.T, p *Provider, source s
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Logf("raw box JSON: %s", rawGet(ctx, t, p, "/v2/box/"+url.PathEscape(box.ID)))
+	// The raw JSON holds customer data, so only the two timestamps are decoded
+	// and logged.
+	var stamps struct {
+		CreatedAt json.RawMessage `json:"created_at"`
+		UpdatedAt json.RawMessage `json:"updated_at"`
+	}
+	if err := json.Unmarshal([]byte(rawGet(ctx, t, p, "/v2/box/"+url.PathEscape(box.ID))), &stamps); err != nil {
+		t.Fatalf("decode box timestamps: %v", err)
+	}
+	t.Logf("raw created_at=%s updated_at=%s", stamps.CreatedAt, stamps.UpdatedAt)
 	detail, err := p.Inspect(ctx, source)
 	if err != nil {
 		t.Fatal(err)
@@ -214,15 +224,27 @@ func liveConsole(ctx context.Context, t *testing.T, p *Provider, id sandbox.ID) 
 	}
 
 	// D2: log which shell the ["bash"] console opened.
+	// Stdin stays open until the session ends: an EOF would make the console
+	// send stdin_close before the shell reads the command.
 	out.Reset()
+	stdinR, stdinW := io.Pipe()
+	go func() {
+		// Fixed test command; no external input reaches the shell.
+		_, _ = stdinW.Write([]byte("echo $0; exit\n"))
+	}()
 	err = p.Exec(ctx, id, sandbox.ExecOptions{
 		Command: []string{"bash"},
 		TTY:     true,
 		Size:    sandbox.TermSize{Rows: 24, Cols: 80},
-		Stdin:   strings.NewReader("echo $0; exit\n"),
+		Stdin:   stdinR,
 		Stdout:  &out,
 	})
+	_ = stdinW.Close()
+	_ = stdinR.Close()
 	t.Logf("bash console: err=%v output=%q", err, out.String())
+	if err != nil || !strings.Contains(out.String(), "bash") {
+		t.Errorf("bash console = %q, %v; want exit 0 and the shell name", out.String(), err)
+	}
 
 	// D3: stay idle longer than the 30 s ping interval.
 	out.Reset()

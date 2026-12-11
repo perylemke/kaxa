@@ -3,7 +3,7 @@ package upstash
 import (
 	"context"
 	"errors"
-	"regexp"
+	"net/http"
 	"slices"
 	"strings"
 	"testing"
@@ -228,13 +228,12 @@ func TestPublishAPIPreview(t *testing.T) {
 			t.Fatal(err)
 		}
 		body := f.body(route, 0)
-		sent, _ := body["bearer_token"].(string)
-		if len(sent) != 64 || body["port"] != float64(8000) {
-			t.Fatalf("body = %v", body)
+		if body["bearer_token"] != true || body["port"] != float64(8000) {
+			t.Fatalf("body = %v, want port 8000 and bearer_token true", body)
 		}
 		token := p.TakePreviewToken(devName)
-		if token != sent {
-			t.Fatalf("token %q differs from the one sent", token)
+		if token != fakePreviewToken {
+			t.Fatalf("token = %q, want the server token", token)
 		}
 		if again := p.TakePreviewToken(devName); again != "" {
 			t.Fatalf("second read = %q, want empty", again)
@@ -269,6 +268,30 @@ func TestPublishAPIPublicPreview(t *testing.T) {
 	})
 }
 
+func TestPreviewRouteRejectsNonBooleanBearer(t *testing.T) {
+	t.Parallel()
+	p, f := publishProvider(t)
+	req, err := http.NewRequestWithContext(t.Context(), http.MethodPost,
+		f.srv.URL+"/v2/box/box-1/preview", strings.NewReader(`{"port":8000,"bearer_token":"abc"}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set(headerAPIKey, testKey)
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = resp.Body.Close() })
+	if resp.StatusCode != http.StatusBadRequest {
+		t.Fatalf("status = %d, want 400 for a string bearer_token", resp.StatusCode)
+	}
+	// The client itself never sends a string.
+	if err := p.PublishAPI(t.Context(), devName, homeDir, 8000, []string{defaultRuntime}, nil); err != nil {
+		t.Fatal(err)
+	}
+}
+
 func TestPublishAPIRepublish(t *testing.T) {
 	t.Parallel()
 	t.Run("republish public clears an old token", func(t *testing.T) {
@@ -297,11 +320,17 @@ func (tokenEchoClient) Exec(context.Context, string, []string, string) (ExecResu
 	return ExecResult{}, nil
 }
 
-func (tokenEchoClient) CreatePreview(_ context.Context, _ string, _ int, bearer string) (Preview, error) {
-	return Preview{}, errors.New("rejected token " + bearer)
+// The server token comes back together with the error, as a proxy might do.
+func (tokenEchoClient) CreatePreview(context.Context, string, int, bool) (Preview, error) {
+	return Preview{Token: fakePreviewToken}, errors.New("rejected token " + fakePreviewToken)
 }
 
-var hex64 = regexp.MustCompile(`[0-9a-f]{64}`)
+// emptyTokenClient answers a private preview without a token.
+type emptyTokenClient struct{ tokenEchoClient }
+
+func (emptyTokenClient) CreatePreview(context.Context, string, int, bool) (Preview, error) {
+	return Preview{URL: "https://p.example.test"}, nil
+}
 
 func TestPreviewTokenIsRedacted(t *testing.T) {
 	t.Parallel()
@@ -310,8 +339,24 @@ func TestPreviewTokenIsRedacted(t *testing.T) {
 	if err == nil {
 		t.Fatal("want an error")
 	}
-	if !strings.Contains(err.Error(), "<redacted>") || hex64.MatchString(err.Error()) {
+	if !strings.Contains(err.Error(), "<redacted>") || strings.Contains(err.Error(), fakePreviewToken) {
 		t.Fatalf("error leaks the token: %v", err)
+	}
+}
+
+func TestPrivatePreviewWithoutServerTokenFailsClosed(t *testing.T) {
+	t.Parallel()
+	p := NewWithClient(emptyTokenClient{}, testKey)
+	err := p.PublishAPI(t.Context(), devName, homeDir, 8000, []string{defaultRuntime}, nil)
+	if err == nil || !strings.Contains(err.Error(), "no bearer token") {
+		t.Fatalf("got %v, want a missing token error", err)
+	}
+	if p.TakePreviewToken(devName) != "" {
+		t.Fatal("token kept after failure")
+	}
+	// A public preview needs no token.
+	if err := p.PublishAPI(sandbox.WithAPIPublic(t.Context(), true), devName, homeDir, 8000, []string{defaultRuntime}, nil); err != nil {
+		t.Fatalf("public preview: %v", err)
 	}
 }
 
