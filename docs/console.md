@@ -71,3 +71,11 @@ kaxa --provider blaxel console my-box
 ```bash
 kaxa --provider vercel console my-box
 ```
+
+## Upstash
+
+`kaxa console my-box --provider upstash` (also `kaxa ssh`) opens an interactive shell in the Upstash Box through the Box's exec session. kaxa opens a secure WebSocket (`wss`) to the same API host and sends the API key only in the `X-Box-Api-Key` header of the handshake. The shell is `bash` when the Box has it and `sh` otherwise, with `TERM=xterm-256color`. A paused Box may take a moment to wake. Closing the connection ends the shell. The `kaxa ui` terminal works the same way.
+
+```bash
+kaxa --provider upstash console my-box
+```

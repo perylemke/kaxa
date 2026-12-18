@@ -12,7 +12,7 @@ kaxa rm [name]
 | Flag | Meaning |
 | --- | --- |
 | `--all` | Destroy every sandbox. Takes no name. Covers every configured provider unless `--provider` is set |
-| `--provider` | Limit the scope to one provider (`sprites`, `modal`, `e2b`, `docker`, `daytona`, `blaxel`, `vercel`). Without `--all` it also picks the provider for a name |
+| `--provider` | Limit the scope to one provider (`sprites`, `modal`, `e2b`, `docker`, `daytona`, `blaxel`, `vercel`, `upstash`). Without `--all` it also picks the provider for a name |
 | `--force`, `-f` | Skip every confirmation |
 
 ## How a target is chosen
@@ -60,7 +60,7 @@ Empty `--all` prints `no sandboxes to destroy`.
 
 ## Snapshots
 
-`destroy` does not delete snapshots. A Modal, Docker, or Daytona snapshot outlives its sandbox, so you can restore it into a new sandbox after the source is gone; it stays until you run `kaxa snapshot delete`, or on Modal until Modal expires it after 30 days. kaxa does not delete a Blaxel snapshot when it destroys the sandbox. Restore is in place and needs that sandbox. Delete a snapshot you no longer want with `kaxa snapshot delete`. A sprite takes its persisted state with it. An E2B sandbox is killed, and its paused disk goes with it. See [snapshot](snapshot.md).
+`destroy` does not delete snapshots, except on Upstash (see below). A Modal, Docker, or Daytona snapshot outlives its sandbox, so you can restore it into a new sandbox after the source is gone; it stays until you run `kaxa snapshot delete`, or on Modal until Modal expires it after 30 days. kaxa does not delete a Blaxel snapshot when it destroys the sandbox. Restore is in place and needs that sandbox. Delete a snapshot you no longer want with `kaxa snapshot delete`. A sprite takes its persisted state with it. An E2B sandbox is killed, and its paused disk goes with it. See [snapshot](snapshot.md).
 
 On Daytona, destroy deletes the sandbox through the API and everything in it; images from `snapshot` stay until you delete them. kaxa only destroys sandboxes it created.
 
@@ -69,3 +69,5 @@ On Blaxel, destroy deletes the sandbox through the API and everything in it. kax
 On Docker, destroy deletes the sandbox through the API and waits until Docker no longer lists it, which frees its place in the quota. kaxa only destroys sandboxes it created.
 
 On Vercel, destroy deletes the sandbox and its automatic snapshots through the API. kaxa only destroys sandboxes it created (`kaxa-managed`). Manual snapshots stay until you run `kaxa snapshot delete`.
+
+On Upstash, destroy deletes the Box and every snapshot of it. This cannot be undone, and kaxa cannot list those snapshots afterwards, so check them with `kaxa snapshot list <name> --provider upstash` before you destroy the Box. kaxa only destroys Boxes it created (`kaxa-managed`).

@@ -33,6 +33,7 @@ const (
 	envVercelProject    = "KAXA_VERCEL_PROJECT"
 	envVercelTeam       = "KAXA_VERCEL_TEAM"
 	envVercelTemplate   = "KAXA_VERCEL_TEMPLATE"
+	envUpstashBoxAPIKey = "KAXA_UPSTASH_BOX_API_KEY" // #nosec G101 -- env var name, not a credential value
 )
 
 // Config holds resolved CLI settings (secrets are never logged via String).
@@ -49,6 +50,13 @@ type Config struct {
 	Blaxel BlaxelConfig
 	// Vercel configures the vercel provider.
 	Vercel VercelConfig
+	// Upstash configures the upstash provider.
+	Upstash UpstashConfig
+}
+
+// UpstashConfig holds the Upstash Box API key.
+type UpstashConfig struct {
+	APIKey string
 }
 
 // VercelConfig holds the Vercel access token, the project that owns the
@@ -144,6 +152,7 @@ func Load(opts LoadOptions, reg *registry.Registry) (Config, error) {
 			Team:     os.Getenv(envVercelTeam),
 			Template: os.Getenv(envVercelTemplate),
 		},
+		Upstash: UpstashConfig{APIKey: os.Getenv(envUpstashBoxAPIKey)},
 	}
 	memory, err := blaxelMemory(os.Getenv(envBlaxelMemory))
 	if err != nil {

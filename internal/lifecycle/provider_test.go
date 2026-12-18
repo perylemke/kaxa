@@ -364,6 +364,53 @@ func TestResolveProviderVercelErrors(t *testing.T) {
 	}
 }
 
+type upstashProvider struct {
+	basicProvider
+	apiKey    string
+	configErr error
+}
+
+func (u *upstashProvider) Name() string { return "upstash" }
+
+func (u *upstashProvider) Configure(apiKey string) error {
+	u.apiKey = apiKey
+	return u.configErr
+}
+
+// withoutConfigure is a named provider with no Configure method.
+type withoutConfigure struct{ basicProvider }
+
+func (withoutConfigure) Name() string { return "upstash" }
+
+func TestResolveProviderConfiguresUpstash(t *testing.T) {
+	t.Parallel()
+
+	p := &upstashProvider{}
+	cfg := config.Config{Upstash: config.UpstashConfig{APIKey: keyFixture}}
+
+	if _, err := lifecycle.ResolveProvider(registryWith(t, p), cfg, "upstash"); err != nil {
+		t.Fatalf("resolve: %v", err)
+	}
+	if p.apiKey != keyFixture {
+		t.Fatalf("api key = %q, want %q", p.apiKey, keyFixture)
+	}
+}
+
+func TestResolveProviderUpstashErrors(t *testing.T) {
+	t.Parallel()
+
+	want := errors.New("failure")
+	reg := registryWith(t, &upstashProvider{configErr: want})
+	if _, err := lifecycle.ResolveProvider(reg, config.Config{}, "upstash"); !errors.Is(err, want) {
+		t.Fatalf("err = %v, want %v", err, want)
+	}
+
+	reg = registryWith(t, &withoutConfigure{})
+	if _, err := lifecycle.ResolveProvider(reg, config.Config{}, "upstash"); err == nil {
+		t.Fatal("upstash provider without Configure accepted")
+	}
+}
+
 func TestResolveProviderBlaxelErrors(t *testing.T) {
 	t.Parallel()
 

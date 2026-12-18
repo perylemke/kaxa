@@ -23,7 +23,7 @@ func newSnapshotCmd(reg *registry.Registry) *cobra.Command {
 		Long: `Save the filesystem of a sandbox and bring it back later.
 
 Whether a restore overwrites the sandbox or creates a new one depends on the
-provider: Sprites restores in place, Modal, Docker, and Daytona create a new sandbox with
+provider: Sprites restores in place, Modal, Docker, Daytona, and Upstash create a new sandbox with
 --to and keep the source. A snapshot copies the whole filesystem, including any
 secrets written inside the sandbox.`,
 	}
@@ -161,7 +161,7 @@ func newSnapshotRestoreCmd(reg *registry.Registry) *cobra.Command {
 		Long: `Restore a snapshot of a sandbox.
 
 Sprites, Blaxel, and Vercel restore the sandbox itself and discard what changed after the
-snapshot, so they ask first. Modal, Docker, and Daytona create a new sandbox named by --to
+snapshot, so they ask first. Modal, Docker, Daytona, and Upstash create a new sandbox named by --to
 and keep the source. Standby on Blaxel is not a snapshot restore: the sandbox resumes on the next call.`,
 		Example: `  kaxa snapshot restore my-sprite v3 --provider sprites
   kaxa snapshot restore my-sandbox im-abc123 --to my-copy --provider modal

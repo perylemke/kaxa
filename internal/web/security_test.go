@@ -85,6 +85,29 @@ func TestResponsesHideProviderTokens(t *testing.T) {
 	requireSecurityHeaders(t, rec)
 }
 
+func TestResponsesRedactUpstashKey(t *testing.T) {
+	t.Parallel()
+
+	const fixture = "kaxa-upstash-box-do-not-leak"
+	fp := &fakeProvider{name: testProvider, createErr: stringError("backend failed " + fixture)}
+	stderr := &bytes.Buffer{}
+	s, h := newServer(t, fp, Options{
+		Config: config.Config{Upstash: config.UpstashConfig{APIKey: fixture}},
+		Stderr: stderr,
+	})
+
+	rec := do(t, h, s, http.MethodPost, "/api/sandboxes", createBody{Name: testSandbox, Provider: testProvider})
+	if events := createEvents(t, rec); rec.Code != http.StatusOK || events[len(events)-1].Error == "" {
+		t.Fatalf("create = %d %s", rec.Code, rec.Body)
+	}
+	if strings.Contains(rec.Body.String(), fixture) || strings.Contains(stderr.String(), fixture) {
+		t.Fatalf("upstash key leaked\nbody %s\nlog %s", rec.Body, stderr)
+	}
+	if !strings.Contains(rec.Body.String(), "[redacted]") || !strings.Contains(stderr.String(), "[redacted]") {
+		t.Fatalf("upstash key was not redacted\nbody %s\nlog %s", rec.Body, stderr)
+	}
+}
+
 func requireSecurityHeaders(t *testing.T, rec *httptest.ResponseRecorder) {
 	t.Helper()
 	if rec.Header().Get("Access-Control-Allow-Origin") != "" {
