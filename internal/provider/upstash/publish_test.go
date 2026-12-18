@@ -402,6 +402,49 @@ func TestInspectPreviews(t *testing.T) {
 	})
 }
 
+// The list TUI renders only Detail.Fields, so the preview URL and its auth
+// must be there too, never the bearer token itself.
+func TestInspectShowsPreviewInFields(t *testing.T) {
+	t.Parallel()
+	tests := []struct {
+		name     string
+		public   bool
+		wantAuth string
+	}{
+		{"private preview", false, authBearer},
+		{"public preview", true, sandbox.URLAuthPublic},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			p, _ := publishProvider(t)
+			ctx := sandbox.WithAPIPublic(t.Context(), tt.public)
+			if err := p.PublishAPI(ctx, devName, homeDir, 8000, []string{defaultRuntime}, nil); err != nil {
+				t.Fatal(err)
+			}
+			d, err := p.Inspect(t.Context(), devName)
+			if err != nil {
+				t.Fatal(err)
+			}
+			fields := map[string]string{}
+			for _, fl := range d.Fields {
+				fields[fl.Label] = fl.Text
+			}
+			if fields["URL"] == "" || fields["URL"] != d.URL {
+				t.Fatalf("URL field = %q, want %q", fields["URL"], d.URL)
+			}
+			if fields["Auth"] != tt.wantAuth {
+				t.Fatalf("Auth field = %q, want %q", fields["Auth"], tt.wantAuth)
+			}
+			for _, fl := range d.Fields {
+				if strings.Contains(fl.Text, fakePreviewToken) {
+					t.Fatalf("field %q leaks the preview token", fl.Label)
+				}
+			}
+		})
+	}
+}
+
 func TestPreviewWireDecoding(t *testing.T) {
 	t.Parallel()
 	tests := []struct {

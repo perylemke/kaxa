@@ -260,7 +260,7 @@ func (p *Provider) Inspect(ctx context.Context, id sandbox.ID) (sandbox.Detail, 
 	}
 	d := sandbox.Detail{
 		ID: id, Provider: ProviderName, Status: b.Status, Labels: publicLabels(b.Labels),
-		Fields: upstashDetailFields(b), CreatedAt: b.CreatedAt, UpdatedAt: b.UpdatedAt,
+		CreatedAt: b.CreatedAt, UpdatedAt: b.UpdatedAt,
 	}
 	previews, err := api.ListPreviews(ctx, b.ID)
 	if err != nil && !errors.Is(err, ErrNotFound) {
@@ -273,6 +273,7 @@ func (p *Provider) Inspect(ctx context.Context, id sandbox.ID) (sandbox.Detail, 
 			d.Auth = sandbox.URLAuthPublic
 		}
 	}
+	d.Fields = upstashDetailFields(b, d.URL, d.Auth)
 	return d, nil
 }
 
