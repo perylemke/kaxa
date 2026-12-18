@@ -66,7 +66,7 @@ kaxa exec my-box -- ls -la < /dev/null
 
 ## Sandbox URLs
 
-`create --api` publishes one HTTP service on a preview URL for the port, in the form `https://{box-id}-{port}.preview.box.upstash.com`. The preview is private by default. kaxa prints a bearer token once on create; send it in the `Authorization` header to reach the service.
+`create --api` publishes one HTTP service on the preview URL that Upstash returns for the port, such as `https://{box-id}-{port}.box.upstash.dev`. The preview is private by default. kaxa prints a bearer token once on create; send it in the `Authorization` header to reach the service.
 
 `create --api --public` makes the preview open to anyone with the URL, and no token is printed. Destroy the sandbox when you are done.
 
