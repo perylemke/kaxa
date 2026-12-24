@@ -4,7 +4,7 @@ go 1.27.5
 
 require (
 	charm.land/bubbles/v2 v2.2.2
-	charm.land/bubbletea/v2 v2.3.0
+	charm.land/bubbletea/v2 v2.4.1
 	charm.land/huh/v2 v2.0.3
 	charm.land/lipgloss/v2 v2.1.1
 	github.com/blaxel-ai/sdk-go v0.35.0
@@ -13,7 +13,7 @@ require (
 	github.com/charmbracelet/lipgloss v1.1.1
 	github.com/charmbracelet/x/ansi v0.12.1
 	github.com/creack/pty v1.1.24
-	github.com/daytona/clients/sdk-go v0.240.0
+	github.com/daytona/clients/sdk-go v0.242.0
 	github.com/fxamacker/cbor/v2 v2.10.0
 	github.com/gorilla/websocket v1.5.4-0.20250319132907-e064f32e3674
 	github.com/modal-labs/modal-client/go v0.12.0
@@ -21,7 +21,7 @@ require (
 	github.com/muesli/termenv v0.16.0
 	github.com/spf13/cobra v1.10.2
 	github.com/spf13/pflag v1.1.0
-	github.com/superfly/sprites-go v0.3.4
+	github.com/superfly/sprites-go v0.3.5
 	golang.org/x/term v0.49.0
 )
 
@@ -59,8 +59,8 @@ require (
 	github.com/clipperhouse/displaywidth v0.11.0 // indirect
 	github.com/clipperhouse/uax29/v2 v2.7.0 // indirect
 	github.com/daytona/clients/analytics-api-client-go v0.0.0-20260722121532-3d2223c79fe5 // indirect
-	github.com/daytona/clients/api-client-go v0.240.0 // indirect
-	github.com/daytona/clients/toolbox-api-client-go v0.240.0 // indirect
+	github.com/daytona/clients/api-client-go v0.242.0 // indirect
+	github.com/daytona/clients/toolbox-api-client-go v0.242.0 // indirect
 	github.com/dustin/go-humanize v1.1.0 // indirect
 	github.com/erikgeiser/coninput v0.0.0-20211004153227-1c3628e74d0f // indirect
 	github.com/go-logr/logr v1.4.4 // indirect
